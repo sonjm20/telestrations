@@ -1,0 +1,17 @@
+{
+  "name": "telestrations-online",
+  "version": "1.0.0",
+  "description": "Online multiplayer Telestrations (그림 전달 게임)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

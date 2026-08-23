@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>텔레스트레이션 온라인</title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- LANDING -->
+<section id="screen-landing" class="screen active">
+  <div class="card landing-card">
+    <h1 class="logo">✏️ 텔레스트레이션<span class="logo-accent">ONLINE</span></h1>
+    <p class="subtitle">단어가 그림이 되고, 그림이 다시 단어가 되는 순간을 즐겨보세요.</p>
+
+    <div class="field">
+      <label>닉네임</label>
+      <input id="input-name" maxlength="16" placeholder="닉네임을 입력하세요" />
+    </div>
+
+    <div class="landing-actions">
+      <button id="btn-create" class="btn btn-gold">방 만들기</button>
+      <div class="divider"><span>또는</span></div>
+      <div class="join-row">
+        <input id="input-code" maxlength="4" placeholder="방 코드 4자리" autocapitalize="characters" />
+        <button id="btn-join" class="btn btn-outline">참가하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section id="screen-lobby" class="screen">
+  <div class="topbar">
+    <div class="room-code-box">방 코드 <span id="lobby-code">----</span></div>
+    <button id="btn-leave-lobby" class="btn btn-small btn-outline">나가기</button>
+  </div>
+  <div class="card lobby-card">
+    <h2>대기실</h2>
+    <p class="hint">3~8명이 모이고 모두 준비 완료하면 방장이 게임을 시작할 수 있어요.</p>
+    <ul id="player-list" class="player-list"></ul>
+    <div class="lobby-actions">
+      <button id="btn-ready" class="btn btn-gold">준비 완료</button>
+      <button id="btn-start" class="btn btn-outline" disabled>게임 시작</button>
+    </div>
+  </div>
+</section>
+
+<!-- GAME (word / draw / guess) -->
+<section id="screen-game" class="screen">
+  <div class="topbar">
+    <div class="round-badge">라운드 <span id="game-round">-</span></div>
+    <div class="timer-wrap">
+      <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+      <span id="timer-text">--</span>
+    </div>
+  </div>
+
+  <div class="card game-card">
+    <!-- WORD PHASE -->
+    <div id="phase-word" class="phase hidden">
+      <h2>그릴 단어를 정해주세요</h2>
+      <p class="hint">다른 사람이 그림으로 표현할 나만의 단어예요. 최대 20자.</p>
+      <input id="input-word" maxlength="20" placeholder="예: 코끼리" autocomplete="off" />
+      <button id="btn-random-word" class="btn btn-small btn-outline">🎲 랜덤 단어</button>
+      <button id="btn-submit-word" class="btn btn-gold">확정</button>
+    </div>
+
+    <!-- DRAW PHASE -->
+    <div id="phase-draw" class="phase hidden">
+      <h2>이 단어를 그려보세요: <span id="draw-word" class="target-word"></span></h2>
+      <div class="toolbar">
+        <div class="colors">
+          <button class="color-swatch" data-color="#1a1a1a" style="background:#1a1a1a"></button>
+          <button class="color-swatch" data-color="#e63946" style="background:#e63946"></button>
+          <button class="color-swatch" data-color="#3a86ff" style="background:#3a86ff"></button>
+          <button class="color-swatch" data-color="#2a9d8f" style="background:#2a9d8f"></button>
+          <button class="color-swatch" data-color="#f4a300" style="background:#f4a300"></button>
+        </div>
+        <div class="sizes">
+          <button class="size-swatch" data-size="2">S</button>
+          <button class="size-swatch" data-size="5">M</button>
+          <button class="size-swatch" data-size="10">L</button>
+          <button class="size-swatch" data-size="20">XL</button>
+        </div>
+        <div class="tool-actions">
+          <button id="btn-undo" class="btn btn-small btn-outline">↩ Undo</button>
+          <button id="btn-clear" class="btn btn-small btn-outline">전체 지우기</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="draw-canvas" width="800" height="600"></canvas>
+      </div>
+      <button id="btn-submit-drawing" class="btn btn-gold btn-wide">그림 제출</button>
+    </div>
+
+    <!-- GUESS PHASE -->
+    <div id="phase-guess" class="phase hidden">
+      <h2>이 그림은 무엇일까요?</h2>
+      <div class="guess-image-wrap">
+        <img id="guess-image" alt="추측할 그림" />
+      </div>
+      <input id="input-guess" maxlength="20" placeholder="정답을 입력하세요" autocomplete="off" />
+      <button id="btn-submit-guess" class="btn btn-gold btn-wide">제출</button>
+    </div>
+
+    <!-- WAITING OVERLAY -->
+    <div id="phase-waiting" class="phase hidden">
+      <div class="spinner"></div>
+      <h2>다른 플레이어를 기다리는 중...</h2>
+      <p id="waiting-count" class="hint"></p>
+    </div>
+  </div>
+</section>
+
+<!-- REVEAL -->
+<section id="screen-reveal" class="screen">
+  <div class="topbar">
+    <div class="round-badge">결과 공개</div>
+    <button id="btn-play-again" class="btn btn-gold hidden">다음 게임</button>
+  </div>
+
+  <div class="card reveal-card">
+    <h2>점수 보드</h2>
+    <ul id="score-board" class="score-board"></ul>
+  </div>
+
+  <div id="timelines" class="timelines"></div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/client.js"></script>
+</body>
+</html>
