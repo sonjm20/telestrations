@@ -39,6 +39,7 @@
   let isHost = false;
   let hasSubmittedThisPhase = false;
   let timerInterval = null;
+  let currentPhaseType = null;
 
   // ---------- Landing ----------
   const inputName = document.getElementById('input-name');
@@ -46,6 +47,10 @@
 
   const savedName = localStorage.getItem('tt_name');
   if (savedName) inputName.value = savedName;
+
+  inputCode.addEventListener('input', () => {
+    inputCode.value = inputCode.value.replace(/\D/g, '').slice(0, 4);
+  });
 
   document.getElementById('btn-create').addEventListener('click', () => {
     const name = inputName.value.trim();
@@ -56,7 +61,7 @@
 
   document.getElementById('btn-join').addEventListener('click', () => {
     const name = inputName.value.trim();
-    const code = inputCode.value.trim().toUpperCase();
+    const code = inputCode.value.trim().replace(/\D/g, '');
     if (!name) return toast('닉네임을 입력해주세요.');
     if (code.length !== 4) return toast('4자리 방 코드를 입력해주세요.');
     localStorage.setItem('tt_name', name);
@@ -66,7 +71,19 @@
   document.getElementById('btn-leave-lobby').addEventListener('click', () => {
     socket.emit('leave_room');
     roomCode = null;
+    isHost = false;
+    updateResetButtonVisibility();
     showScreen('landing');
+  });
+
+  // ---------- Host reset ----------
+  const btnResetRoom = document.getElementById('btn-reset-room');
+  function updateResetButtonVisibility() {
+    btnResetRoom.classList.toggle('hidden', !(isHost && roomCode));
+  }
+  btnResetRoom.addEventListener('click', () => {
+    if (!confirm('정말 게임을 리셋하고 모두 대기실로 되돌릴까요?')) return;
+    socket.emit('reset_room');
   });
 
   // ---------- Socket base events ----------
@@ -82,11 +99,10 @@
 
   socket.on('room_update', (room) => {
     isHost = room.hostId === myId;
+    updateResetButtonVisibility();
     if (room.state === 'lobby') {
+      clearInterval(timerInterval);
       renderLobby(room);
-      if (screens.lobby.classList.contains('active') === false && !screens.reveal.classList.contains('active')) {
-        // no-op; handled elsewhere
-      }
       showScreen('lobby');
     } else if (['word', 'draw', 'guess'].includes(room.state)) {
       updateWaitingCount(room);
@@ -157,15 +173,29 @@
       const pct = Math.max(0, Math.min(100, (remainMs / (duration * 1000)) * 100));
       fill.style.width = pct + '%';
       if (remain <= 10) fill.classList.add('warn');
-      if (remainMs <= 0) clearInterval(timerInterval);
+      if (remainMs <= 0) {
+        clearInterval(timerInterval);
+        autoSubmitOnTimeout();
+      }
     }
     tick();
     timerInterval = setInterval(tick, 250);
   }
 
+  // Time's up and the player never pressed submit: send whatever they have
+  // right now (partial drawing, typed-so-far guess, etc.) instead of letting
+  // the server fall back to a blank placeholder for the next player.
+  function autoSubmitOnTimeout() {
+    if (hasSubmittedThisPhase) return;
+    if (currentPhaseType === 'word') submitWordNow();
+    else if (currentPhaseType === 'draw') submitDrawingNow();
+    else if (currentPhaseType === 'guess') submitGuessNow();
+  }
+
   // ---------- Game phase handling ----------
   socket.on('phase_start', (data) => {
     hasSubmittedThisPhase = false;
+    currentPhaseType = data.phase;
     showScreen('game');
     document.getElementById('game-round').textContent =
       data.phase === 'word' ? '단어 정하기' : `${data.round}`;
@@ -194,22 +224,34 @@
     document.getElementById('input-word').value = e.currentTarget.dataset.suggestion || '';
   });
 
+  function submitWordNow() {
+    if (hasSubmittedThisPhase) return;
+    hasSubmittedThisPhase = true;
+    const word = document.getElementById('input-word').value.trim();
+    socket.emit('submit_word', { word });
+    showPhase('waiting');
+  }
+
   document.getElementById('btn-submit-word').addEventListener('click', () => {
     if (hasSubmittedThisPhase) return;
     const word = document.getElementById('input-word').value.trim();
     if (!word) return toast('단어를 입력해주세요.');
-    hasSubmittedThisPhase = true;
-    socket.emit('submit_word', { word });
-    showPhase('waiting');
+    submitWordNow();
   });
+
+  function submitGuessNow() {
+    if (hasSubmittedThisPhase) return;
+    hasSubmittedThisPhase = true;
+    const guess = document.getElementById('input-guess').value.trim();
+    socket.emit('submit_guess', { guess });
+    showPhase('waiting');
+  }
 
   document.getElementById('btn-submit-guess').addEventListener('click', () => {
     if (hasSubmittedThisPhase) return;
     const guess = document.getElementById('input-guess').value.trim();
     if (!guess) return toast('정답을 입력해주세요.');
-    hasSubmittedThisPhase = true;
-    socket.emit('submit_guess', { guess });
-    showPhase('waiting');
+    submitGuessNow();
   });
 
   // ---------- Canvas drawing ----------
@@ -315,13 +357,18 @@
     redraw();
   });
 
-  document.getElementById('btn-submit-drawing').addEventListener('click', () => {
+  function submitDrawingNow() {
     if (hasSubmittedThisPhase) return;
     hasSubmittedThisPhase = true;
+    // Send whatever is currently on the canvas, even if the player never
+    // clicked submit (e.g. ran out of time) — a partial drawing beats a
+    // blank one for whoever guesses it next.
     const imageData = canvas.toDataURL('image/png', 0.8);
     socket.emit('submit_drawing', { imageData });
     showPhase('waiting');
-  });
+  }
+
+  document.getElementById('btn-submit-drawing').addEventListener('click', submitDrawingNow);
 
   // ---------- Reveal ----------
   socket.on('reveal_data', ({ books, players }) => {

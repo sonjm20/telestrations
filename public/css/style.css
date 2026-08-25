@@ -269,6 +269,14 @@ input:focus { border-color: var(--gold); }
 }
 .timeline-by { font-size: 0.75rem; color: var(--text-dim); }
 
+.reset-fab {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 900;
+  background: var(--bg-panel);
+}
+
 .toast {
   position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
   background: var(--danger); color: #fff; padding: 10px 18px; border-radius: 10px;

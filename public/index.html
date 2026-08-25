@@ -9,6 +9,7 @@
 <body>
 
 <div id="toast" class="toast hidden"></div>
+<button id="btn-reset-room" class="btn btn-small btn-outline reset-fab hidden">🔄 게임 리셋</button>
 
 <!-- LANDING -->
 <section id="screen-landing" class="screen active">
@@ -25,7 +26,7 @@
       <button id="btn-create" class="btn btn-gold">방 만들기</button>
       <div class="divider"><span>또는</span></div>
       <div class="join-row">
-        <input id="input-code" maxlength="4" placeholder="방 코드 4자리" autocapitalize="characters" />
+        <input id="input-code" maxlength="4" placeholder="방 코드 4자리" inputmode="numeric" pattern="[0-9]*" />
         <button id="btn-join" class="btn btn-outline">참가하기</button>
       </div>
     </div>

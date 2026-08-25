@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 const MAX_ROOMS = 20;
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 8;
-const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I to avoid confusion
+const ROOM_CODE_CHARS = '0123456789';
 
 const WORD_DURATION = 30; // seconds
 const DRAW_DURATION = 60;
@@ -140,7 +140,7 @@ function createApp() {
     });
 
     clearPhaseTimer(room);
-    room.phaseTimeout = setTimeout(() => forceAdvance(room), duration * 1000 + 500);
+    room.phaseTimeout = setTimeout(() => forceAdvance(room), duration * 1000 + 1500);
   }
 
   function beginActionRound(room) {
@@ -174,7 +174,7 @@ function createApp() {
 
     broadcastRoom(room);
     clearPhaseTimer(room);
-    room.phaseTimeout = setTimeout(() => forceAdvance(room), duration * 1000 + 500);
+    room.phaseTimeout = setTimeout(() => forceAdvance(room), duration * 1000 + 1500);
   }
 
   function computeScores(room) {
@@ -412,6 +412,31 @@ function createApp() {
       room.books = [];
       room.order = [];
       room.submittedThisRound = new Set();
+      room.players.forEach((p) => {
+        p.ready = false;
+      });
+      broadcastRoom(room);
+    });
+
+    socket.on('reset_room', () => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room) return;
+      if (socket.id !== room.hostId) {
+        socket.emit('error_msg', '방장만 게임을 리셋할 수 있습니다.');
+        return;
+      }
+      clearPhaseTimer(room);
+      room.state = 'lobby';
+      room.round = 0;
+      room.books = [];
+      room.order = [];
+      room.orderIndex = null;
+      room.assignment = new Map();
+      room.submittedThisRound = new Set();
+      // Drop players who dropped off mid-game so the lobby only shows who's actually here.
+      for (const [id, p] of room.players) {
+        if (!p.connected) room.players.delete(id);
+      }
       room.players.forEach((p) => {
         p.ready = false;
       });
